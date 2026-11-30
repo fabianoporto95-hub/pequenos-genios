@@ -3,7 +3,7 @@
  * Enquanto o valor for o placeholder, os botões levam à seção de oferta e mostram um aviso.
  */
 const CONFIG = {
-  checkoutUrl: "COLE_AQUI_O_LINK_DO_CHECKOUT",
+  checkoutUrl: "https://pay.kiwify.com.br/HQvmA3C",
   abrirEmNovaAba: false
 };
 
