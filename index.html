@@ -1,6 +1,56 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
+  <!-- PostHog: visitas, origem do anúncio (UTMs) e cliques em .js-cta -->
+<script>
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+" (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags on onFeatureFlags onSessionId identify setPersonProperties group resetGroups reset get_distinct_id getGroups get_session_id alias set_config startSessionRecording stopSessionRecording captureException get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+
+  (function () {
+    // 1. Lê as UTMs da URL. Se não houver, usa as da última visita que veio de anúncio.
+    var CHAVES = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid"];
+    var params = new URLSearchParams(location.search);
+    var utms = {};
+    CHAVES.forEach(function (k) { var v = params.get(k); if (v) utms[k] = v; });
+    try {
+      if (Object.keys(utms).length) localStorage.setItem("pg_utms", JSON.stringify(utms));
+      else utms = JSON.parse(localStorage.getItem("pg_utms") || "{}");
+    } catch (e) {}
+
+    // 2. Inicia o PostHog (região US). Cada visita vira um evento $pageview.
+    posthog.init("phc_yjGVJ5YW6CpgCYMgNWenYp9SEKrFqenVZumKtEpHYor2", {
+      api_host: "https://us.i.posthog.com",
+      person_profiles: "identified_only",
+      capture_pageview: true
+    });
+
+    // 3. Grava a origem em todos os eventos: último anúncio (utm_*) e primeiro anúncio (primeira_utm_*).
+    var primeira = {};
+    Object.keys(utms).forEach(function (k) { primeira["primeira_" + k] = utms[k]; });
+    posthog.register_once(primeira);
+    posthog.register(utms);
+
+    // 4. Clique em qualquer elemento com a classe js-cta.
+    document.addEventListener("click", function (ev) {
+      var el = ev.target.closest && ev.target.closest(".js-cta");
+      if (!el) return;
+
+      // Repassa as UTMs para o checkout da Kiwify, para aparecerem nos relatórios de venda dela.
+      if (el.href && el.href.indexOf("kiwify") !== -1) {
+        try {
+          var url = new URL(el.href);
+          Object.keys(utms).forEach(function (k) { if (k.indexOf("utm_") === 0) url.searchParams.set(k, utms[k]); });
+          if (utms.utm_source) url.searchParams.set("src", utms.utm_source);
+          el.href = url.toString();
+        } catch (e) {}
+      }
+
+      posthog.capture("clique_comprar", {
+        texto_do_botao: (el.innerText || "").trim().slice(0, 80),
+        destino: el.href || null
+      }, { transport: "sendBeacon" });
+    }, true);
+  })();
+</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pequenos Gênios Sem Telas — 100 atividades para imprimir</title>
